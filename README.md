@@ -2,6 +2,8 @@
 
 Eine eigenständige [Home-Assistant-Card](https://www.home-assistant.io/dashboards/) für ein Raumklima-Dashboard. Die Card sucht in einer Home-Assistant-**Area** nach Temperatur- und Luftfeuchtigkeitssensoren, zeigt die aktuellen Werte und macht Verlauf und Trend auf einen Blick sichtbar.
 
+![Room Climate Card – Atmosphere Demo](docs/room-climate-atmosphere.png)
+
 ## Was die Card kann
 
 - **Automatische Sensorerkennung:** Area-, Entity- und Device-Registry von Home Assistant werden ausgewertet.
@@ -12,7 +14,12 @@ Eine eigenständige [Home-Assistant-Card](https://www.home-assistant.io/dashboar
 - **Einheitenumrechnung:** °C, °F und K werden in die in Home Assistant eingestellte Temperatureinheit umgerechnet.
 - **Visueller Editor:** Area, Name, optionale Entities und Standardverlauf lassen sich direkt in der Dashboard-Bearbeitung einstellen.
 - **Manuelle Fallbacks:** Explicit Entities funktionieren auch, wenn der Registry-Zugriff für den Benutzer eingeschränkt ist.
-- **Responsive und theme-fähig:** verwendet Home-Assistant-Farben und funktioniert auf dem Smartphone.
+- **Atmosphere-Kern:** animierter Klima-Orb mit Komfort-Score von 0–100, dynamischer Farbwelt und Tageszeit-Stimmung.
+- **Intelligente Empfehlungen:** reagiert auf Komfortgrenzen, Trends und Tageszeit mit konkreten Raumtipps.
+- **Sensor-Funk:** aufklappbare Einzelwerte aller erkannten Sensoren statt nur eines Mittelwerts.
+- **Optionale Actions:** Lüfter, Szenen und bis zu vier weitere Home-Assistant-Services direkt aus der Card auslösen.
+- **Interaktive Zeitmaschine:** Perioden-Umschaltung und Hover-Details im Verlaufsdiagramm.
+- **Responsive und theme-fähig:** verwendet Home-Assistant-Farben, funktioniert auf dem Smartphone und respektiert `prefers-reduced-motion`.
 
 > Die Card benötigt für Verlaufsdaten den Home-Assistant-Rekorder (`recorder`). Aktuelle Werte funktionieren auch ohne gespeicherten Verlauf.
 
@@ -51,6 +58,8 @@ name: Wohnzimmer
 history_hours: 24
 comfort_temperature: [18, 24]
 comfort_humidity: [40, 60]
+fan_entity: switch.living_room_fan       # optional
+scene_entity: scene.living_room_relax    # optional
 ```
 
 `area` ist die Area-ID aus Home Assistant, nicht unbedingt der Anzeigename. Die Area kann auch über den visuellen Editor ausgewählt werden.
@@ -75,6 +84,28 @@ comfort_humidity: [40, 60]     # relative Luftfeuchtigkeit in %
 ```
 
 Die Grenzen können auch als `min`/`max`-Objekt angegeben werden. `history_hours` akzeptiert `24`, `168` oder `720`; in der Card kann der Zeitraum jederzeit umgeschaltet werden.
+
+### Optionale Actions
+
+`fan_entity` und `scene_entity` sind die kurze Schreibweise für zwei Buttons. Für individuelle Actions kannst du stattdessen oder zusätzlich eine `actions`-Liste verwenden:
+
+```yaml
+actions:
+  - entity: switch.living_room_fan
+    name: Lüften
+    icon: fan
+    service: toggle
+  - entity: scene.living_room_relax
+    name: Abendmodus
+    icon: moon
+    service: turn_on
+  - entity: light.living_room
+    name: Licht
+    icon: light
+    service: toggle
+```
+
+Unterstützte Icons sind `fan`, `moon`, `wind`, `light`, `sparkles`, `temperature` und `humidity`. Es werden maximal vier Actions angezeigt. Die Card ruft dabei `hass.callService(domain, service, { entity_id })` auf; ohne konfigurierte Actions bleiben die Buttons komplett aus.
 
 ## Dashboard hinzufügen
 
@@ -102,7 +133,7 @@ python3 -m http.server 8080
 # Dann http://localhost:8080/demo.html öffnen
 ```
 
-Die Demo simuliert Areas, Registries, aktuelle States und History-Antworten. Sie ist nicht Teil der für Home Assistant benötigten Card-Datei.
+Die Demo simuliert Areas, Registries, aktuelle States und History-Antworten. Über die Buttons „Ideal“, „Zu warm“, „Zu trocken“ und „Zu feucht“ siehst du den Klima-Kern und die Empfehlungen live wechseln; Lüfter und Szene sind anklickbar. Sie ist nicht Teil der für Home Assistant benötigten Card-Datei.
 
 Tests und Syntaxprüfung:
 
@@ -121,7 +152,8 @@ dist/room-climate-card.js                         # Card + visueller Editor
   hacs.yml                                        # offizielle HACS-Validierung
   test.yml                                        # Unit-Tests und Syntaxprüfung
   release.yml                                     # Release mit Card-Asset
-demo.html                                         # lokale Vorschau
+demo.html                                         # interaktive lokale Vorschau
+docs/room-climate-atmosphere.png                  # Screenshot für README/Marketplace
 tests/room-climate-core.test.js                   # Unit-Tests
 package.json                                      # Test-Skripte, keine Dependencies
 ```

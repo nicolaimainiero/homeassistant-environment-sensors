@@ -7,6 +7,11 @@ const {
   discoverSensors,
   escapeHtml,
   getComfortStatus,
+  getComfortScore,
+  getClimateInsight,
+  getClimatePalette,
+  getDaypart,
+  normalizeActions,
   getSensorKind,
   normalizeHistoryResponse,
 } = require("../dist/room-climate-card.js");
@@ -111,4 +116,43 @@ test("comfort status reports missing, comfortable and out-of-range values", () =
 
 test("dynamic text is escaped before entering the card template", () => {
   assert.equal(escapeHtml('<img src=x onerror="alert(1)">'), "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+});
+
+test("comfort score rewards the ideal range and penalizes deviations", () => {
+  assert.equal(getComfortScore(21, 45), 100);
+  assert.equal(getComfortScore(null, null), null);
+  assert.ok(getComfortScore(27, 45) < 100);
+  assert.ok(getComfortScore(21, 75) < 100);
+  assert.equal(getComfortScore(21, 45, { comfort_temperature: [20, 22], comfort_humidity: [40, 50] }), 100);
+});
+
+test("climate insights react to values, trends and time of day", () => {
+  assert.equal(getClimateInsight(21, 45, null, null, {}, 13).title, "Perfekte Balance");
+  assert.equal(getClimateInsight(27, 45, null, null, {}, 13).title, "Frische Luft tut not");
+  assert.equal(getClimateInsight(21, 45, null, null, {}, 23).title, "Nacht atmet mit");
+  assert.equal(getClimateInsight(21, 45, { direction: "up" }, { direction: "down" }, {}, 13).title, "Trockene Aufwärtsbewegung");
+});
+
+test("climate palette and daypart provide distinct atmospheric states", () => {
+  assert.equal(getClimatePalette(21, 45).a, "#62e6c5");
+  assert.notEqual(getClimatePalette(10, 45).a, getClimatePalette(21, 45).a);
+  assert.equal(getDaypart(7), "Morgen");
+  assert.equal(getDaypart(13), "Tag");
+  assert.equal(getDaypart(19), "Abend");
+  assert.equal(getDaypart(23), "Nacht");
+});
+
+test("actions support shorthand, generic services and deduplication", () => {
+  const actions = normalizeActions({
+    fan_entity: "switch.room_fan",
+    scene_entity: "scene.room_relax",
+    actions: [
+      { entity: "light.room", name: "Licht", icon: "light", service: "toggle" },
+      { entity: "switch.room_fan", name: "Duplikat" },
+      { entity: "invalid" },
+    ],
+  });
+  assert.deepEqual(actions.map((action) => action.entity), ["light.room", "switch.room_fan", "scene.room_relax"]);
+  assert.equal(actions[0].icon, "light");
+  assert.equal(actions[2].service, "turn_on");
 });
