@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Room Climate Card – Demo</title>
+  <style>
+    body { margin: 0; min-height: 100vh; padding: 40px 20px; background: #eef3f1; color: #26332f; font-family: system-ui, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; }
+    .demo-note { margin: 0 0 20px; color: #68756f; font-size: 14px; }
+    room-climate-card { display: block; }
+    @media (prefers-color-scheme: dark) { body { background: #151b19; color: #edf3f0; } .demo-note { color: #a1afa8; } }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="demo-note">Lokale Demo · simulierte Home-Assistant-Daten · keine Installation nötig</p>
+    <div id="card-root"></div>
+  </main>
+  <script src="dist/room-climate-card.js"></script>
+  <script>
+    const now = Date.now();
+    const states = {
+      "sensor.living_room_temperature": {
+        entity_id: "sensor.living_room_temperature",
+        state: "21.6",
+        last_changed: new Date(now - 30000).toISOString(),
+        attributes: { device_class: "temperature", unit_of_measurement: "°C", friendly_name: "Wohnzimmer Temperatur" },
+      },
+      "sensor.living_room_humidity": {
+        entity_id: "sensor.living_room_humidity",
+        state: "46",
+        last_changed: new Date(now - 45000).toISOString(),
+        attributes: { device_class: "humidity", unit_of_measurement: "%", friendly_name: "Wohnzimmer Luftfeuchtigkeit" },
+      },
+    };
+    const areas = [{ area_id: "living_room", name: "Wohnzimmer" }];
+    const devices = [{ id: "living_device", area_id: "living_room" }];
+    const entities = [
+      { entity_id: "sensor.living_room_temperature", device_id: "living_device", device_class: "temperature" },
+      { entity_id: "sensor.living_room_humidity", device_id: "living_device", device_class: "humidity" },
+    ];
+    const hass = {
+      states,
+      config: { units: { temperature: "°C" } },
+      callWS(message) {
+        if (message.type === "config/area_registry/list") return Promise.resolve(areas);
+        if (message.type === "config/entity_registry/list") return Promise.resolve(entities);
+        if (message.type === "config/device_registry/list") return Promise.resolve(devices);
+        return Promise.reject(new Error("Unbekannte Demo-Anfrage"));
+      },
+      callApi(method, path) {
+        const url = new URL(path, "http://demo.local");
+        const ids = (url.searchParams.get("filter_entity_id") || "").split(",").filter(Boolean);
+        const start = Date.parse(decodeURIComponent(url.pathname.split("/").pop()));
+        const end = Date.parse(url.searchParams.get("end_time")) || now;
+        const duration = Math.max(1, end - start);
+        return Promise.resolve(ids.map((entityId, entityIndex) => {
+          const isTemperature = entityId.includes("temperature");
+          const base = isTemperature ? 20.5 : 43;
+          return Array.from({ length: 49 }, (_, index) => {
+            const time = start + duration * index / 48;
+            const wave = Math.sin(index / 48 * Math.PI * 2 + entityIndex) * (isTemperature ? 1.5 : 5);
+            const value = base + wave + index / 48 * (isTemperature ? 0.8 : -2);
+            return {
+              entity_id: entityId,
+              state: String(value),
+              last_changed: new Date(time).toISOString(),
+              attributes: states[entityId].attributes,
+            };
+          });
+        }));
+      },
+    };
+    const card = document.createElement("room-climate-card");
+    card.setConfig({ type: "custom:room-climate-card", area: "living_room", name: "Wohnzimmer" });
+    card.hass = hass;
+    document.getElementById("card-root").appendChild(card);
+  </script>
+</body>
+</html>

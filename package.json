@@ -1,0 +1,14 @@
+{
+  "name": "room-climate-card",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "HACS-compatible Home Assistant room climate card",
+  "scripts": {
+    "check": "node --check dist/room-climate-card.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
